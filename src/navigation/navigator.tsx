@@ -13,17 +13,17 @@ import MessageScreen from "../screens/MessagesScreen";
 import TabBar from "../components/Tabbar/Tabbar";
 import { screenOptions } from "../constants/utils";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { Home } from "../screens/HomeScreen";
 import { useSelector } from "../services/store/store";
 import { RootState } from "../services/store/store";
 import OnlineUsersScreen from "../screens/OnlineUsers";
-
+import DoctorDashboardScreen from "../screens/HomeScreen";
+import ScheduleScreen from "../screens/ScheduleScreen";
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
 const HomeTabs = () => (
   <Tab.Navigator screenOptions={screenOptions} tabBar={(props) => <TabBar {...props} />}>
-    <Tab.Screen name="Home" component={Home} />
+    <Tab.Screen name="Home" component={DoctorDashboardScreen} />
     <Tab.Screen name="Cart" component={CartScreen} />
     <Tab.Screen name="Profile" component={ProfileScreen} />
   </Tab.Navigator>
@@ -45,6 +45,7 @@ const RootNavigator = () => {
             <Stack.Screen name="Chat" component={ChatScreen} />
             <Stack.Screen name="Messages" component={MessageScreen} />
             <Stack.Screen name="OnlineUsersScreen" component={OnlineUsersScreen} />
+           <Stack.Screen name="DoctorScheduleScreen" component={ScheduleScreen} />
 
           </>
         ) : (

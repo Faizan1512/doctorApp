@@ -1,0 +1,1 @@
+/Users/faizanmubarak/Documents/GitHub/doctorApp/android/app/build/intermediates/cxx/Debug/2b1b26hx/obj/x86_64

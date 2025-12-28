@@ -112,3 +112,86 @@ export const getDoctorAvailbleSlot = (
     }
   };
 };
+export const getAppointment = (
+  doctorId: any,
+  responseCallback: (response: any) => void,
+): AppThunk => {
+  return async dispatch => {
+    try {
+      const request = createGetRequest(`/appointment?doctorId=${doctorId}`);
+      const response: AxiosResponse<any> = await makeRequest<any>(request);
+      responseCallback(response);
+    } catch (error) {
+      console.error("Error fetching appointments", error);
+    }
+  };
+};
+export const approveAppointment = (
+  appointmentId: string,
+  responseCallback?: (response: any) => void
+): AppThunk => {
+  return async () => {
+    try {
+      const request = createPatchRequest(
+        `/appointment/approve/${appointmentId}`,
+        {} // 👈 REQUIRED (empty body)
+      );
+
+      const response: AxiosResponse<any> = await makeRequest(request);
+      responseCallback?.(response);
+    } catch (error) {
+      console.error("Error approving appointment", error);
+    }
+  };
+};
+
+export const declineAppointment = (
+  appointmentId: string,
+  responseCallback?: (response: any) => void
+): AppThunk => {
+  return async () => {
+    try {
+      const request = createPatchRequest(
+        `/appointment/decline/${appointmentId}`,
+        {} // 👈 REQUIRED
+      );
+
+      const response: AxiosResponse<any> = await makeRequest(request);
+      responseCallback?.(response);
+    } catch (error) {
+      console.error("Error declining appointment", error);
+    }
+  };
+};
+
+export const createDoctorSlots = (
+  data: object,
+  responseCallback: (response: any) => void,
+): AppThunk => {
+  return async dispatch => {
+    try {
+      const request = createPostRequest(`/slots/range`, data);
+      const response: AxiosResponse<any> = await makeRequest<any>(request);
+      console.log("SLOTSSSS")
+      responseCallback(response);
+    } catch (error) {
+      console.error("Error creating slots", error);
+    }
+  };
+};
+
+
+export const getSlot = (
+  doctorId: any,
+  responseCallback: (response: any) => void,
+): AppThunk => {
+  return async dispatch => {
+    try {
+      const request = createGetRequest(`/slots?doctorId=${doctorId}`);
+      const response: AxiosResponse<any> = await makeRequest<any>(request);
+      responseCallback(response);
+    } catch (error) {
+      console.error("Error fetching slots", error);
+    }
+  };
+};
