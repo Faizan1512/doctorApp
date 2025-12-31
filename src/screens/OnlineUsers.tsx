@@ -6,9 +6,10 @@ import {
   Text,
   View,
 } from "react-native";
+import { useRoute } from "@react-navigation/native";
 import { socket } from "../lib/utls";
-import { getPatient } from "../services/thunks/auth";
-import { useSelector, useDispatch } from "../services/store/store";
+import { useSelector } from "../services/store/store";
+
 
 interface OnlineUser {
   id: string;
@@ -19,58 +20,52 @@ interface OnlineUser {
 }
 
 interface Message {
-  id: string;
   text: string;
   sender: string;
   time: string;
 }
 
-const OnlineUsersScreen = ({ navigation }: any) => {
-  const dispatch = useDispatch();
-  const user = useSelector((state) => state.user);
-  const patients :any= useSelector((state) => state.patient.data);
-  
-  const currentUserId = user?.data?.patient?.id;
-  const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
-  
-  // Track unread messages per user
+
+const OnlinePatientScreen = ({ navigation }: any) => {
+  const route = useRoute<any>();
+
+  const appointment = route?.params?.appointment;
+
+  const doctor = useSelector((state: any) => state.doctor.user);
+  const currentUserId = doctor?.id;
+
+  const patientId = appointment?.patientId;
+  const patientName = appointment?.patientName || "Patient";
+
   const [unreadMessages, setUnreadMessages] = useState<
     Record<string, { count: number; lastMessage?: string; time?: string }>
   >({});
 
-  // Socket connection and online users listener
+  /* -------------------- Register Doctor -------------------- */
+
   useEffect(() => {
     if (!currentUserId) return;
 
     socket.emit("registerUser", currentUserId);
 
-    const handleOnlineUsers = (users: string[]) => {
-      const otherUsers = users.filter((id) => id !== currentUserId);
-      setOnlineUserIds(otherUsers);
-      otherUsers.forEach((id) => dispatch(getPatient(id, () => {})));
-    };
-
-    socket.on("onlineUsers", handleOnlineUsers);
-    
     return () => {
-      socket.off("onlineUsers", handleOnlineUsers);
+      socket.off("receiveMessage");
     };
-  }, [currentUserId, dispatch]);
+  }, [currentUserId]);
 
-  // Listen for incoming messages
+  /* -------------------- Listen for Messages -------------------- */
+
   useEffect(() => {
-    if (!currentUserId) return;
+    if (!currentUserId || !patientId) return;
 
     const handleReceiveMessage = (message: Message) => {
-      const senderId = message.sender;
-      
-      // Only count messages from others
-      if (senderId === currentUserId) return;
+      // only count messages from THIS patient
+      if (message.sender !== patientId) return;
 
       setUnreadMessages((prev) => ({
         ...prev,
-        [senderId]: {
-          count: (prev[senderId]?.count || 0) + 1,
+        [patientId]: {
+          count: (prev[patientId]?.count || 0) + 1,
           lastMessage: message.text,
           time: message.time,
         },
@@ -78,51 +73,43 @@ const OnlineUsersScreen = ({ navigation }: any) => {
     };
 
     socket.on("receiveMessage", handleReceiveMessage);
-    
+
     return () => {
       socket.off("receiveMessage", handleReceiveMessage);
     };
-  }, [currentUserId]);
+  }, [currentUserId, patientId]);
 
-  // Find patient by ID from Redux state
-  const findPatient = (id: string) => {
-    if (Array.isArray(patients)) {
-      return patients.find((p: any) => p.id === id);
-    }
-    return patients?.id === id ? patients : null;
-  };
+  /* -------------------- Build Single Chat User -------------------- */
 
-  // Map online user IDs to user objects with unread counts
-  const onlineUsers: OnlineUser[] = onlineUserIds
-    .map((id) => {
-      const patient = findPatient(id);
-      if (!patient) return null;
+  const unread = unreadMessages[patientId];
 
-      const unread = unreadMessages[id];
-      return {
-        id: patient.id,
-        name: patient.name,
-        unreadCount: unread?.count || 0,
-        lastMessage: unread?.lastMessage,
-        lastMessageTime: unread?.time,
-      } as OnlineUser;
-    })
-    .filter((user): user is OnlineUser => user !== null)
-    .sort((a, b) => (b?.unreadCount || 0) - (a?.unreadCount || 0)); // Sort by unread count
+  const onlineUsers: OnlineUser[] = patientId
+    ? [
+        {
+          id: patientId,
+          name: patientName,
+          unreadCount: unread?.count || 0,
+          lastMessage: unread?.lastMessage,
+          lastMessageTime: unread?.time,
+        },
+      ]
+    : [];
 
-  const openChat = (otherUserId: string) => {
-    // Clear unread count when opening chat
-    setUnreadMessages((prev) => {
-      const updated = { ...prev };
-      delete updated[otherUserId];
-      return updated;
+  /* -------------------- Open Chat -------------------- */
+
+  const openChat = () => {
+    setUnreadMessages({});
+
+    navigation.navigate("Messages", {
+      currentUserId,
+      otherUserId: patientId,
     });
-
-    navigation.navigate("Messages", { currentUserId, otherUserId });
   };
+
+  /* -------------------- UI -------------------- */
 
   const renderUser = ({ item }: { item: OnlineUser }) => (
-    <Pressable style={styles.userItem} onPress={() => openChat(item.id)}>
+    <Pressable style={styles.userItem} onPress={openChat}>
       <View style={styles.avatar}>
         <Text style={styles.avatarText}>
           {item.name.charAt(0).toUpperCase()}
@@ -136,13 +123,15 @@ const OnlineUsersScreen = ({ navigation }: any) => {
             <Text style={styles.messageTime}>{item.lastMessageTime}</Text>
           )}
         </View>
-        
+
         {item.lastMessage ? (
           <Text style={styles.lastMessage} numberOfLines={1}>
             {item.lastMessage}
           </Text>
         ) : (
-          <Text style={styles.userStatus}>Online</Text>
+          <Text style={styles.userStatus}>
+            Tap to start conversation
+          </Text>
         )}
       </View>
 
@@ -161,10 +150,10 @@ const OnlineUsersScreen = ({ navigation }: any) => {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Online Users</Text>
+      <Text style={styles.title}>Messages</Text>
 
       {onlineUsers.length === 0 ? (
-        <Text style={styles.emptyText}>No users online</Text>
+        <Text style={styles.emptyText}>No patient selected</Text>
       ) : (
         <FlatList
           data={onlineUsers}
@@ -176,7 +165,9 @@ const OnlineUsersScreen = ({ navigation }: any) => {
   );
 };
 
-export default OnlineUsersScreen;
+export default OnlinePatientScreen;
+
+/* -------------------- Styles -------------------- */
 
 const styles = StyleSheet.create({
   container: {

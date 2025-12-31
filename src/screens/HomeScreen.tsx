@@ -30,6 +30,8 @@ interface Appointment {
   patientName: string;
   time: string;
   status: "pending" | "approved" | "declined";
+   patientId: string; // 👈 ADD
+
 }
 
 interface Stat {
@@ -49,7 +51,7 @@ type RootStackParamList = {
 
 export const DoctorDashboardScreen: React.FC = () => {
   const dispatch = useDispatch();
-  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+  const navigation :any = useNavigation<NavigationProp<RootStackParamList>>();
 
   const doctor = useSelector((state: RootState) => state.doctor);
 
@@ -70,12 +72,12 @@ export const DoctorDashboardScreen: React.FC = () => {
     }
 
     dispatch(
-      getAppointment(doctor.user.id, (res) => {
+      getAppointment(doctor?.user?.id, (res) => {
         const apiAppointments = res?.data?.appointments || [];
-
         const mapped: Appointment[] = apiAppointments.map((item: any) => ({
           id: item._id,
           patientName: item.patientId?.name || "Unknown Patient",
+          patientId: item.patientId?._id,
           time: item.time,
           status: item.status,
         }));
@@ -233,7 +235,7 @@ export const DoctorDashboardScreen: React.FC = () => {
 
           <TouchableOpacity
             style={styles.quickActionCard}
-            onPress={() => navigation.navigate("Chat")}
+            onPress={() => navigation.navigate("OnlinePatientScreen")}
             activeOpacity={0.8}
           >
             <View style={[styles.quickActionIcon, { backgroundColor: "#E0E7FF" }]}>
@@ -281,7 +283,9 @@ export const DoctorDashboardScreen: React.FC = () => {
 
         <Animated.View style={{ opacity: fadeAnim }}>
           {appointments.map((appointment, index) => (
-            <View key={appointment.id} style={styles.appointmentCard}>
+            <TouchableOpacity key={appointment.id} style={styles.appointmentCard} onPress={()=>{
+              navigation.navigate("OnlinePatientScreen",{appointment:appointment})
+            }}>
               <View style={styles.appointmentHeader}>
                 <View style={styles.patientAvatar}>
                   <Text style={styles.avatarText}>
@@ -329,7 +333,7 @@ export const DoctorDashboardScreen: React.FC = () => {
                   </TouchableOpacity>
                 </View>
               )}
-            </View>
+            </TouchableOpacity>
           ))}
         </Animated.View>
       </View>
